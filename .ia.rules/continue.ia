@@ -1,0 +1,8 @@
+# GuinalzID · ServiceProvider | https://github.com/GuinalzID/ServiceProvider | RCF.md | licença não definida
+FT-001|tipo=implementacao_normativa|criado_em=2026-12-27T19:57:55.6006248-03:00|status=em andamento|nome=Biblioteca única e operações locais|objetivo=Integrar SDK comercial, PKCE, logout e revalidação sem transmitir cálculos em três perfis|depende=RCF-1|detalhe=.ia.rules/state/fronts/FT-001.ia|origem=https://github.com/GuinalzID/RCF-transversal/issues/1
+1/2 Reconciliação das origens e decisões | em andamento
+2/2 Contrato RCF e critérios de aceite | pendente
+FT-002|tipo=implementacao_codigo|criado_em=2026-12-27T19:57:55.6056476-03:00|status=pendente|nome=Biblioteca única e operações locais|objetivo=Integrar SDK comercial, PKCE, logout e revalidação sem transmitir cálculos em três perfis|depende=FT-001|detalhe=.ia.rules/state/fronts/FT-002.ia|origem=https://github.com/GuinalzID/RCF-transversal/issues/1
+1/3 Adoção local com rastreabilidade | pendente
+2/3 Ensaios de integração e falhas | pendente
+3/3 Homologação, reversão e aceite | pendente

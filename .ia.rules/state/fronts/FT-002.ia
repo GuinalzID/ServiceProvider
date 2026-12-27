@@ -1,0 +1,4 @@
+FT-002|tipo=implementacao_codigo|criado_em=2026-12-27T19:57:55.6056476-03:00|status=pendente|nome=Biblioteca única e operações locais|objetivo=Integrar SDK comercial, PKCE, logout e revalidação sem transmitir cálculos em três perfis|depende=FT-001|detalhe=.ia.rules/state/fronts/FT-002.ia|origem=https://github.com/GuinalzID/RCF-transversal/issues/1
+1/3 Adoção local com rastreabilidade | pendente
+2/3 Ensaios de integração e falhas | pendente
+3/3 Homologação, reversão e aceite | pendente
