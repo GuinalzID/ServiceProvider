@@ -132,7 +132,7 @@
     "agent:state": "node .ia.rules/core/runtime/scripts/state-manager.js",
     "agent:editorial": "node .ia.rules/core/runtime/scripts/editorial-authoring.js",
     "agent:spoken": "node .ia.rules/core/runtime/scripts/spoken-normalization.js",
-    "build": "npm run agent:build",
+    "build": "node build.mjs",
     "check": "npm run agent:verify",
     "clean": "npm run agent:clean",
     "dev-live": "npm run shared:dev-live --",
@@ -142,7 +142,7 @@
     "release": "npm run shared:lifecycle:release --",
     "release:publish": "npm run agent:release:publish --",
     "release:trigger": "npm run agent:release:trigger",
-    "test": "npm run agent:test"
+    "test": "node --test"
   },
   "agentsGovernance": {
     "schema": 1,
@@ -183,5 +183,15 @@
       "test": "3bea3479c8caac1aa0541b6a82391e88e26da53e8e60ceaf3d8aca988a09c299"
     },
     "repositoryProfile": "consumer"
-  }
+  },
+  "dependencies": {
+    "jose": "6.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "exports": "./dist/guinalzid.mjs",
+  "files": [
+    "dist/guinalzid.mjs"
+  ]
 }

@@ -1,0 +1,12 @@
+{
+  "cliente": "terceiro",
+  "produto": "demo",
+  "ambiente": "teste",
+  "emissor": "https://conta.example",
+  "api": "https://api.example",
+  "portal": "https://portal.example",
+  "retorno": "https://produto.example/volta",
+  "recursos": {
+    "abrir": "caderno"
+  }
+}
