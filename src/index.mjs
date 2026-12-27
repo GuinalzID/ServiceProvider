@@ -1,4 +1,7 @@
 /* https://github.com/GuinalzID/ServiceProvider · FT-002 · RCF.md · licença pendente */
+import { acesso } from "./franquia.ts";
+import { transacao } from "./local.mjs";
+export { cadastro } from "./cadastro.mjs";
 import { criarCliente, permite } from "@jcempro/assinaturas";
 import { lerCorpo } from "@jcempro/assinaturas/validacao";
 import { base64url, createLocalJWKSet, jwtVerify } from "jose";
@@ -19,6 +22,11 @@ export function iniciar(config, armazenamento) {
       armazenamento = null;
     }
   }
+  const modalidades = config.modalidades
+    ? [...config.modalidades]
+    : ["assinatura", "apoio"];
+  const habilitarFranquia = config.franquia === true;
+  exigir(!habilitarFranquia || config.produto === "livrame");
   const {
     cliente,
     produto,
@@ -150,6 +158,7 @@ export function iniciar(config, armazenamento) {
       t &&
         t.fim > Date.now() &&
         ["iss", "state", "code"].every((k) => q.getAll(k).length === 1) &&
+        !q.has("error") &&
         q.get("iss") === emissor &&
         q.get("state") === t.state &&
         q.get("code"),
@@ -294,7 +303,37 @@ export function iniciar(config, armazenamento) {
     ativo();
     return valor;
   }
+  let ultimo, identidade;
+  // Referência estável só durante a sessão atual, inclusive se o mesmo titular voltar.
+  function identidadeAtual() {
+    const p = atual();
+    if (p !== ultimo) {
+      ultimo = p;
+      identidade = p ? { uid: p.sujeito, offline: false } : null;
+    }
+    return identidade;
+  }
   return Object.freeze({
+    sairDoSSO: async () => {
+      await sair();
+      return emissor + "/logout";
+    },
+    async apagarDadosLocais(remover) {
+      const p = atual();
+      exigir(p && typeof remover === "function");
+      const escopo = JSON.stringify([chave, p.sujeito]);
+      await sair();
+      await remover(escopo);
+    },
+    escopoLocal() {
+      const p = atual();
+      exigir(p);
+      return JSON.stringify([chave, p.sujeito]);
+    },
+    franquia({ rede, gravar = transacao(chave) } = {}) {
+      exigir(habilitarFranquia && atual());
+      return acesso(identidadeAtual, gravar, rede);
+    },
     entrar,
     concluir,
     sair,
@@ -309,9 +348,28 @@ export function iniciar(config, armazenamento) {
     direitos: (o) => sdk.consultarDireitos(o),
     abrirPortal(modo = "assinatura") {
       exigir(
-        modo === "assinatura" || (modo === "apoio" && produto !== "livrame"),
+        modalidades.includes(modo) &&
+          (modo === "assinatura" ||
+            (modo === "apoio" && produto !== "livrame")),
       );
       return portal + "/portal/?" + new URLSearchParams({ produto, modo });
     },
   });
 }
+
+/** A mesma inicialização trata um retorno do emissor e uma abertura normal. */
+export async function adotar(config, armazenamento) {
+  const sp = iniciar(config, armazenamento);
+  if (globalThis.location) {
+    const url = new URL(location.href);
+    if (
+      url.origin + url.pathname === config.retorno &&
+      (url.searchParams.has("code") || url.searchParams.has("error"))
+    ) {
+      await sp.concluir(url.href);
+    }
+  }
+  return sp;
+}
+
+export { leitorConfiguracao } from "./publicacao.mjs";

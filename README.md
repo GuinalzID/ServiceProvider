@@ -18,3 +18,40 @@ Acrescentar ao [exemplo](config/exemplo.json) o campo `chaves` com JWKS confiáv
 ## Autoria, repositório e licença
 
 [GuinalzID/ServiceProvider](https://github.com/GuinalzID/ServiceProvider). Autoria no histórico Git. Licença do produto pendente. A governança Axiotrel mantém MPL-2.0 e os componentes conservam seus avisos de origem.
+
+## Cadastro por produto e instalação
+
+A partir do [exemplo](config/exemplo.json), preencher nome, imagem da mesma origem, retorno HTTPS, provedores, modalidades e mapa de recursos. Manter a API em origem diferente do portal. Usar `node gerar.mjs config/exemplo.json jwks.json` com as chaves públicas confiáveis da Conta. Sem o último argumento o resultado é a configuração pública. Informar `conta` ou `preflight` como argumento final para gerar as entradas dos serviços. Revisar os demais clientes antes de mesclar mapas. Nenhuma saída contém credenciais dos provedores. O cadastro não cria produtos, vínculos, tarifas ou ofertas.
+
+```js
+const { adotar } = await import("./dist/guinalzid.mjs")
+const sp = await adotar(configuracaoPublica)
+const cancelar = sp.observar(perfil => mostrarPerfil(perfil))
+botaoEntrar.onclick = async () => location.assign(await sp.entrar())
+botaoSair.onclick = async () => location.assign(await sp.sairDoSSO())
+```
+
+Usar esse mesmo ponto de entrada no retorno. O próprio SDK confere a transação e retira o código da URL. A tela de saída central exige confirmação na Conta. Para limpar apenas a sessão do produto, usar `sp.sair()`. Usar `sp.escopoLocal()` como chave privada de separação do acervo. Limpar a tela quando o observador receber null. Somente após confirmação chamar `sp.apagarDadosLocais(removerPorEscopo)`. A função do produto recebe a chave do acervo anterior depois do encerramento local. Exclusão do titular, remoção de provedor e cancelamento comercial exigem fluxos independentes. Preservar a abertura pública sem armazenamento.
+
+## Publicação estática e rotação
+
+O construtor [assinar.mjs](assinar.mjs) recebe o cadastro completo, base HTTPS, revisão crescente, início e fim UTC em milissegundos e chave privada ES256 exclusiva para configuração. Gravar os pares caminho/conteúdo na ordem retornada. Não sobrescrever revisões. Servir JSON com CORS para as origens autorizadas. A [leitura](src/publicacao.mjs) usa `leitorConfiguracao({base,produto,cliente,raiz,minima})`, com CryptoKey pública independente e piso de revisão fixado pelo instalador. Chamar a função retornada sob demanda. Ela entrega config, revisao e contingencia. O maior número é lembrado pela instância, por isso atualizar o piso na instalação. Publicar as duas chaves de identidade antes de trocar o emissor ativo. Retirar a antiga depois de vencerem as provas. O SDK comercial mantém seu próprio manifesto.
+
+```mermaid
+flowchart TD
+ A[Cadastro revisado] --> B[Configuração imutável]
+ B --> C[Manifesto assinado por último]
+ C --> D{Assinatura, revisão, prazo e hash válidos?}
+ D -->|Sim| E[Instanciar SDK]
+ D -->|Não| F{Revisão anterior vigente?}
+ F -->|Sim| G[Indicar contingência]
+ G --> E
+ F -->|Não| H[Manter modo público]
+ E --> I{Perfil Livra.me com franquia?}
+ I -->|Sim| J[Transação local por titular]
+ I -->|Não| K[Sem franquia]
+```
+
+## Paridade de uso local
+
+A [franquia](src/franquia.ts) adapta [Livra.me 5e1ef80](https://github.com/livra-me/livra.me/blob/5e1ef803778bcaebe0d7e4c3ddcc54c1b28b4500/src/integracoes/acesso.ts) sob [MPL-2.0](https://mozilla.org/MPL/2.0/). Habilitar somente no cadastro livrame com franquia verdadeira. `sp.franquia().calcular(calculo, sinal, idResolucao)` recebe o cálculo local e o identificador estável da resolução. O débito só ocorre em sucesso único, até três por hora e sete por dia móvel. O adaptador padrão usa IndexedDB. Para manter o histórico anterior, fornecer a transação existente em `gravar` e relacionar o perfil somente após prova do vínculo. Não importar dados silenciosamente. A proteção local não garante unicidade entre dispositivos. Sem adaptador de rede homologado, emitir e comprovar recusam o bônus. O teste sintético cobre o desafio de 30 minutos, prova única e benefício de 240 horas.

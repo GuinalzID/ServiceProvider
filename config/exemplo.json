@@ -1,4 +1,9 @@
 {
+  "nome": "Terceiro produto",
+  "idps": ["google", "microsoft"],
+  "dias": 0,
+  "marca": "https://produto.example/marca.svg",
+  "modalidades": ["gratuito", "assinatura", "apoio"],
   "cliente": "terceiro",
   "produto": "demo",
   "ambiente": "teste",

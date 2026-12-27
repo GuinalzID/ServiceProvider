@@ -3,3 +3,7 @@
 Aplicar o [perfil 1](https://github.com/GuinalzID/RCF-transversal/blob/dev/_RCF/transicao.md) e as seções 4 e 5 do RCF transversal. Configuração pública por produto e ambiente com mapeamento de ação para recurso. Usar somente o SDK v1 produzido por Assinaturas e identificado por versão e integridade, sem compilar o Worker no cliente. Carregar a integração sob demanda, guardar provas em memória, impedir uso cruzado entre sessões. Falha não implica revogação comercial.
 
 Livra.me exige consulta online por operação e revalidação na entrega, sem repetir cálculo. Vedado apoio financeiro nesse perfil. Lucro de Bordo conserva gratuidade, consentimento, isolamento por aba e permanência optativa de até 30 dias. Sem armazenamento, preservar modo público. Não transferir dados locais. Verificar terceiro produto sem editar núcleo.
+
+## Cadastro e isolamento
+
+Usar lista positiva de campos, ambientes separados, chaves públicas versionadas e [publicação assinada](README.md). Um cadastro descreve um cliente, uma origem de retorno e as ações permitidas. Somente a Conta controla a permanência do SSO. A aba mantém tokens em memória. O consumidor limpa a tela antes de remover dados somente do escopo solicitado. Habilitar franquia explicitamente no perfil livrame. Usar o contrato de transação original ou IndexedDB. Abertura gratuita sem login e sem débito permanece disponível. Nenhum fornecedor de prova social está habilitado por padrão.

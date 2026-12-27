@@ -53,3 +53,90 @@ test("transação de uso único, state inválido e recusa de armazenamento", asy
   );
   await assert.rejects(c.executar("abrir", () => assert.fail()));
 });
+
+import { cadastro } from "../dist/guinalzid.mjs";
+test("um cadastro para três produtos sem segredos no navegador", async () => {
+  const entrada = {
+    ...cfg,
+    segredo: "privado",
+    chaves: { keys: [{ ...cfg.chaves.keys[0], kid: "k1" }] },
+  };
+  for (const produto of ["livrame", "lucrodebordo", "demo"]) {
+    const d = {
+      ...entrada,
+      produto,
+      franquia: produto === "livrame",
+      dias: produto === "lucrodebordo" ? 30 : 0,
+      modalidades: ["gratuito", "assinatura"],
+    };
+    const { publica, conta, preflight } = cadastro(d);
+    assert.equal(JSON.stringify(publica).includes("privado"), false);
+    assert.deepEqual(preflight[produto], ["https://produto.example"]);
+    assert.equal(conta.terceiro.dias, d.dias);
+    const sp = iniciar(publica, null);
+    assert.throws(() => sp.abrirPortal("apoio"));
+    assert.throws(() => sp.escopoLocal());
+    assert.equal(await sp.sairDoSSO(), cfg.emissor + "/logout");
+    assert.equal(sp.perfil(), null);
+  }
+  for (const delta of [
+    { dias: 31 },
+    { produto: "livrame" },
+    { franquia: true },
+    { marca: "https://outro.example/img" },
+    { chaves: { keys: [{ ...entrada.chaves.keys[0], d: "x" }] } },
+  ])
+    assert.throws(() => cadastro({ ...entrada, ...delta }));
+});
+
+import { publicacao } from "../assinar.mjs";
+import { leitorConfiguracao } from "../dist/guinalzid.mjs";
+test("publicação estática, carga única, rotação, rollback e interrupção parcial", async () => {
+  const { privateKey, publicKey } = await crypto.subtle.generateKey(
+    { name: "ECDSA", namedCurve: "P-256" },
+    false,
+    ["sign", "verify"],
+  );
+  const base = "https://config.example";
+  const preparar = (revisao, kid) =>
+    publicacao(
+      { ...cfg, chaves: { keys: [{ ...cfg.chaves.keys[0], kid }] } },
+      { base, revisao, inicio: 10, fim: 20, privada: privateKey },
+    );
+  const um = await preparar(1, "a"),
+    dois = await preparar(2, "b");
+  const dados = new Map(um);
+  let agora = 12,
+    leituras = 0;
+  const ler = leitorConfiguracao(
+    {
+      base,
+      produto: cfg.produto,
+      cliente: cfg.cliente,
+      raiz: publicKey,
+      minima: 1,
+    },
+    async (url, op) => {
+      leituras++;
+      assert.equal(op.credentials, "omit");
+      assert.equal(op.redirect, "error");
+      return Response.json(JSON.parse(dados.get(url.slice(base.length + 1))));
+    },
+    () => agora,
+  );
+  const [a, b] = await Promise.all([ler(), ler()]);
+  assert.equal(leituras, 2);
+  assert.equal(a.config.chaves.keys[0].kid, "a");
+  a.config.produto = "outro";
+  assert.equal(b.config.produto, cfg.produto);
+  dados.set(...dois[1]);
+  assert.equal((await ler()).contingencia, true);
+  dados.set(dois[0][0], um[0][1]);
+  assert.equal((await ler()).revisao, 1);
+  dados.set(...dois[0]);
+  assert.equal((await ler()).config.chaves.keys[0].kid, "b");
+  dados.set(...um[1]);
+  assert.equal((await ler()).revisao, 2);
+  agora = 20;
+  await assert.rejects(ler());
+});
