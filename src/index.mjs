@@ -66,6 +66,13 @@ export function iniciar(config, armazenamento) {
     controle = new AbortController(),
     sdk;
   const ouvintes = new Set();
+  let timer, canal;
+  // Entre abas só circula o aviso de invalidação da mesma sessão, sem sujeito ou credenciais.
+  function limparObservacao() {
+    clearTimeout(timer);
+    canal?.close();
+    canal = undefined;
+  }
   function atual() {
     return perfil && perfil.fim > Date.now() ? perfil : null;
   }
@@ -78,6 +85,7 @@ export function iniciar(config, armazenamento) {
       }
   }
   function trocar() {
+    limparObservacao();
     versao++;
     controle.abort();
     sdk?.encerrar();
@@ -206,11 +214,47 @@ export function iniciar(config, armazenamento) {
       sujeito: b.sub,
       fim: Math.min(a.exp, b.exp) * 1000,
     });
+    const restante = perfil.fim - Date.now();
+    if (restante <= 0) {
+      trocar();
+      exigir(false);
+    }
+    timer = setTimeout(trocar, restante);
+    timer.unref?.();
+    if (typeof BroadcastChannel === "function") {
+      try {
+        const nome = base64url.encode(
+          new Uint8Array(
+            await crypto.subtle.digest(
+              "SHA-256",
+              new TextEncoder().encode(chave + a.sid),
+            ),
+          ),
+        );
+        if (v === versao) {
+          canal = new BroadcastChannel("guinalzid:" + nome);
+          canal.unref?.();
+          canal.onmessage = ({ data }) => {
+            if (data === "revogar" && v === versao) trocar();
+          };
+        }
+      } catch {
+        /* Sem canal, cada leitura ainda exige validação remota. */
+      }
+    }
+    exigir(v === versao && atual());
     avisar();
     return atual();
   }
   async function sair({ revogar = false } = {}) {
     const anterior = token;
+    if (revogar && anterior) {
+      try {
+        canal?.postMessage("revogar");
+      } catch {
+        /* Saída local tem precedência. */
+      }
+    }
     trocar();
     try {
       armazenamento.removeItem(chave);

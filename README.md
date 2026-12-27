@@ -9,7 +9,7 @@ const destino = await sp.entrar() // após ação do titular
 location.assign(destino)
 ```
 
-Na página de retorno, inicializar com a mesma configuração e chamar `await sp.concluir(location.href)`. Observar mudanças com `sp.observar(fn)`. Chamar `await sp.executar("abrir", calcularLocalmente)` para autorizar a ação. O cálculo não recebe tokens nem vai à rede. Tratar erro mantendo opção gratuita e nova tentativa. A saída `await sp.sair({revogar:true})` limpa a aba antes da revogação do acesso do cliente. Encerramento da sessão central é uma ação separada. Abrir o portal por decisão do titular com a URL de `sp.abrirPortal()`. O retorno comercial não concede direitos.
+Na página de retorno, inicializar com a mesma configuração e chamar `await sp.concluir(location.href)`. Observar mudanças com `sp.observar(fn)`. Chamar `await sp.executar("abrir", calcularLocalmente)` para autorizar a ação. O cálculo não recebe tokens nem vai à rede. Tratar erro mantendo opção gratuita e nova tentativa. A saída `await sp.sair({revogar:true})` limpa a aba antes da revogação do acesso do cliente. Com BroadcastChannel, a revogação também invalida outras abas da mesma origem, cliente e sessão. Sem canal, a próxima consulta protegida verifica revogação no servidor. Encerramento da sessão central é uma ação separada. Abrir o portal por decisão do titular com a URL de `sp.abrirPortal()`. O retorno comercial não concede direitos.
 
 Acrescentar ao [exemplo](config/exemplo.json) o campo `chaves` com JWKS confiável obtido por via independente. Não carregar na abertura gratuita. Sem armazenamento da aba, manter o produto público. A adoção dos clientes reais e do portal com SSO depende de homologação.
 
