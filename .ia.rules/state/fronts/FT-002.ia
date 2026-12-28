@@ -6,3 +6,7 @@ FT-002|tipo=implementacao_codigo|criado_em=2026-12-27T19:57:55.6056476-03:00|sta
 Sete testes locais e nove cenários integrados pela Conta. Aguardar vínculo e paridade nos consumidores reais, licença e aceite antes de distribuir.
 
 Integração com GuinalzID/assinaturas FT-014 e FT-015. Ver solicitação em .ia.rules/state/requests/FT-014/request.md do mantenedor. Exercitar permissão opcional e preservar a sessão dos consumidores anteriores.
+
+Pedido de integração nos consumidores · 27/12/2026. Validar a compilação do painel nos aplicativos reais, sem interromper a entrada anterior ou alterar os ambientes publicados. Vínculo Livra.me FT-035/036 e Lucro de Bordo FT-088/089.
+
+0.1.0-dev.3 · sete testes, nove jornadas de compatibilidade e seis jornadas de dois produtos reais em três motores com bases sintéticas. Veja README.md e GuinalzID/conta, ensaio/consumidores.mjs. Continua pendente a homologação externa.

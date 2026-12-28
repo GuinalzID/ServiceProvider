@@ -474,3 +474,8 @@ export async function adotar(config, armazenamento) {
 
 export { leitorConfiguracao } from "./publicacao.mjs";
 export { avisoEssencial } from "./aviso.mjs";
+
+import { montarIndicacoes } from "./painel.mjs";
+export function homologarIndicacoes(produto, alvo) {
+  return montarIndicacoes(produto, alvo, adotar);
+}

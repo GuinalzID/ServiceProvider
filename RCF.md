@@ -13,3 +13,7 @@ O aviso essencial é independente da identidade. A escolha deve ser afirmativa, 
 ## Primeira utilização declarada
 
 Aplicar [IND1–4 de Assinaturas](https://github.com/GuinalzID/assinaturas/blob/dev/RCF.md) no perfil de teste habilitado. Clientes com indicacoes explicitamente verdadeiro usam o escopo adicional indicacoes. Preservar o escopo dos demais clientes. Exigir consentimento na atribuição. Usar a API v1 somente com a sessão atual e despachar a declaração sem aguardar o retorno. Não enviar dados da operação ou tornar a rede condição do acesso livre.
+
+## Homologação nos consumidores
+
+O painel de teste é optativo, separado do acesso anterior. Vincular o cadastro à origem e ao produto e remover o convite no retorno. Somente o sinal sem conteúdo de uso concluído pode disparar a notificação. Sem rede ou sessão, o cálculo local deve prosseguir.
