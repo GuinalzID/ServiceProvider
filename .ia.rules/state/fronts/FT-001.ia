@@ -1,3 +1,6 @@
-FT-001|tipo=implementacao_normativa|criado_em=2026-12-27T19:57:55.6006248-03:00|status=pendente de validação|nome=Biblioteca única e operações locais|objetivo=Integrar SDK comercial, PKCE, logout e revalidação sem transmitir cálculos em três perfis|depende=RCF-1|detalhe=.ia.rules/state/fronts/FT-001.ia|origem=https://github.com/GuinalzID/RCF-transversal/issues/1
+FT-001|tipo=implementacao_normativa|criado_em=2026-12-27T19:57:55.6006248-03:00|status=concluído|nome=Biblioteca única e operações locais|objetivo=Integrar SDK comercial, PKCE, logout e revalidação sem transmitir cálculos em três perfis|depende=RCF-1|detalhe=.ia.rules/state/fronts/FT-001.ia|origem=https://github.com/GuinalzID/RCF-transversal/issues/1
 1/2 Reconciliação das origens e decisões | concluído
 2/2 Contrato RCF e critérios de aceite | concluído
+
+Validação técnica da norma pelo supervisor · 27/12/2026
+RCF.md e implementação c557b03 conferidos. Cadastro, publicação assinada, PKCE, revalidação, isolamento, aviso e franquia exercitados em sete testes de SDK e nove jornadas de navegador com a Conta. Validação final nos aplicativos e distribuição na FT-002.
