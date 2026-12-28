@@ -140,3 +140,31 @@ test("publicação estática, carga única, rotação, rollback e interrupção 
   agora = 20;
   await assert.rejects(ler());
 });
+
+import { avisoEssencial } from "../dist/guinalzid.mjs";
+test("aviso livre com recusa, revisão, retirada e indisponibilidade de armazenamento", () => {
+  const m = new Map();
+  const parametros = {
+    produto: "lucrodebordo",
+    revisao: 2,
+    alterar() {},
+    armazenamento: {
+      getItem: (k) => m.get(k),
+      setItem: (k, v) => m.set(k, v),
+      removeItem: (k) => m.delete(k),
+    },
+  };
+  const aviso = avisoEssencial(parametros);
+  assert.equal(aviso.conferir().aceito, false);
+  assert.equal(aviso.aceitar().aceito, true);
+  const novo = avisoEssencial({ ...parametros, revisao: 3 });
+  assert.equal(novo.conferir().aceito, false);
+  assert.equal(aviso.retirar().aceito, false);
+  assert.equal(m.size, 0);
+  const local = avisoEssencial({ ...parametros, armazenamento: null });
+  assert.deepEqual(local.aceitar(), { aceito: true, transitorio: true });
+  local.encerrar();
+  assert.throws(() => local.aceitar());
+  aviso.encerrar();
+  novo.encerrar();
+});

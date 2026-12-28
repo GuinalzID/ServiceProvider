@@ -7,3 +7,5 @@ Livra.me exige consulta online por operação e revalidação na entrega, sem re
 ## Cadastro e isolamento
 
 Usar lista positiva de campos, ambientes separados, chaves públicas versionadas e [publicação assinada](README.md). Um cadastro descreve um cliente, uma origem de retorno e as ações permitidas. Somente a Conta controla a permanência do SSO. A aba mantém tokens em memória. O consumidor limpa a tela antes de remover dados somente do escopo solicitado. Habilitar franquia explicitamente no perfil livrame. Usar o contrato de transação original ou IndexedDB. Abertura gratuita sem login e sem débito permanece disponível. Nenhum fornecedor de prova social está habilitado por padrão.
+
+O aviso essencial é independente da identidade. A escolha deve ser afirmativa, por revisão e perfil. Recusa, retirada ou sessão invalidada ocultam o conteúdo. Na indisponibilidade de armazenamento, aceitar somente até o fim da página, com indicação visível dessa condição. A preferência da aba autenticada não substitui a do acesso livre.

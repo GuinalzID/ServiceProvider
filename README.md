@@ -55,3 +55,21 @@ flowchart TD
 ## Paridade de uso local
 
 A [franquia](src/franquia.ts) adapta [Livra.me 5e1ef80](https://github.com/livra-me/livra.me/blob/5e1ef803778bcaebe0d7e4c3ddcc54c1b28b4500/src/integracoes/acesso.ts) sob [MPL-2.0](https://mozilla.org/MPL/2.0/). Habilitar somente no cadastro livrame com franquia verdadeira. `sp.franquia().calcular(calculo, sinal, idResolucao)` recebe o cálculo local e o identificador estável da resolução. O débito só ocorre em sucesso único, até três por hora e sete por dia móvel. O adaptador padrão usa IndexedDB. Para manter o histórico anterior, fornecer a transação existente em `gravar` e relacionar o perfil somente após prova do vínculo. Não importar dados silenciosamente. A proteção local não garante unicidade entre dispositivos. Sem adaptador de rede homologado, emitir e comprovar recusam o bônus. O teste sintético cobre o desafio de 30 minutos, prova única e benefício de 240 horas.
+
+## Aviso essencial sem login obrigatório
+
+O [adaptador de aviso](src/aviso.mjs) preserva a separação entre o aceite de armazenamento e a sessão de [Lucro de Bordo](https://github.com/LucroDeBordo/lucrodebordo/blob/c4ca7a33e9710bfded64b81e3d46568f02484186/src/ui/acesso.ts) sob MPL-2.0. O produto continua responsável pelo texto, foco, confirmação e integração com suas preferências. Chamar `avisoEssencial({produto:"lucrodebordo", revisao:2, alterar})` no perfil livre. Omitir sessao nesse caso. Se o perfil autenticado já estiver autorizado, acrescentar `sessao: sp`. A função alterar recebe aceito e transitorio. Bloquear e ocultar o conteúdo sempre que aceito for falso. Exibir a limitação de duração se transitorio for verdadeiro. Chamar aceitar somente no botão afirmativo, retirar na recusa e encerrar ao desmontar. Não importar automaticamente o recibo da versão anterior.
+
+```mermaid
+flowchart LR
+ A[Entrada gratuita ou sessão verificada] --> B{Recibo do perfil e revisão?}
+ B -->|Sim| C[Mostrar conteúdo]
+ B -->|Não| D[Aviso essencial]
+ D -->|Recusa| E[Manter bloqueio]
+ D -->|Aceite explícito| F{Armazenamento disponível?}
+ F -->|Sim| C
+ F -->|Não| G[Aceite restrito à página]
+ G --> C
+ C -->|Saída ou retirada| E
+ E --> D
+```

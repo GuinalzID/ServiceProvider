@@ -373,3 +373,4 @@ export async function adotar(config, armazenamento) {
 }
 
 export { leitorConfiguracao } from "./publicacao.mjs";
+export { avisoEssencial } from "./aviso.mjs";

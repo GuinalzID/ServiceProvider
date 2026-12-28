@@ -30,7 +30,7 @@ const r = await build({
   metafile: true,
   legalComments: 'inline',
   banner: {
-    js: "/* GuinalzID/ServiceProvider · franquia Livra.me MPL-2.0 https://mozilla.org/MPL/2.0/ · Assinaturas v1 · RCF.md · licença pendente */",
+    js: "/* GuinalzID/ServiceProvider · franquia Livra.me e aviso Lucro de Bordo MPL-2.0 https://mozilla.org/MPL/2.0/ · Assinaturas v1 · RCF.md · licença pendente */",
   },
 });
 if (
