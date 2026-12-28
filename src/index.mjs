@@ -22,6 +22,52 @@ export function iniciar(config, armazenamento) {
       armazenamento = null;
     }
   }
+  // O código é público e opaco. Só atravessa o login na transação temporária da aba.
+  const habilitada = config.indicacoes === true;
+  const escopo = habilitada ? "openid direitos indicacoes" : "openid direitos";
+  const formatoConvite =
+    /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+  let convite,
+    restauro,
+    participante = false,
+    sequencia = 0;
+  if (habilitada && globalThis.location?.hash.startsWith("#i=")) {
+    const codigo = location.hash.slice(3);
+    if (formatoConvite.test(codigo)) {
+      convite = codigo;
+      history.replaceState(
+        history.state,
+        "",
+        location.pathname + location.search,
+      );
+    }
+  }
+  function acompanhar(r, ordem) {
+    if (ordem === sequencia && r.tipo === "sucesso") {
+      participante = r.dados.estado === "aceita" && r.dados.ativa !== false;
+      if (!["ausente", "renovar"].includes(r.dados.estado)) convite = undefined;
+    }
+    return r;
+  }
+  function verificarIndicacao() {
+    exigir(habilitada && atual());
+  }
+  async function consultarIndicacoes() {
+    verificarIndicacao();
+    const ordem = ++sequencia;
+    return acompanhar(await sdk.consultarIndicacoes(), ordem);
+  }
+  function notificarPrimeiroUso() {
+    if (!habilitada || !atual()) return;
+    if (participante) sdk.notificarPrimeiroUso();
+    else if (restauro) {
+      const cliente = sdk;
+      void restauro.then(() => {
+        if (cliente === sdk && atual() && participante)
+          cliente.notificarPrimeiroUso();
+      });
+    }
+  }
   const modalidades = config.modalidades
     ? [...config.modalidades]
     : ["assinatura", "apoio"];
@@ -95,6 +141,9 @@ export function iniciar(config, armazenamento) {
   function trocar() {
     limparObservacao();
     versao++;
+    sequencia++;
+    participante = false;
+    restauro = undefined;
     controle.abort();
     sdk?.encerrar();
     controle = new AbortController();
@@ -125,11 +174,17 @@ export function iniciar(config, armazenamento) {
     exigir(armazenamento);
     armazenamento.setItem(
       chave,
-      JSON.stringify({ state, nonce, verificador, fim: Date.now() + 300000 }),
+      JSON.stringify({
+        state,
+        nonce,
+        verificador,
+        convite,
+        fim: Date.now() + 300000,
+      }),
     );
     const q = new URLSearchParams({
       response_type: "code",
-      scope: "openid direitos",
+      scope: escopo,
       client_id: cliente,
       redirect_uri: retorno,
       code_challenge_method: "S256",
@@ -182,7 +237,7 @@ export function iniciar(config, armazenamento) {
     });
     exigir(r.ok && r.headers.get("cache-control")?.includes("no-store"));
     const dados = await lerCorpo(r, 65536);
-    exigir(dados.token_type === "Bearer" && dados.scope === "openid direitos");
+    exigir(dados.token_type === "Bearer" && dados.scope === escopo);
     const verificar = (jwt, typ, audience) =>
       jwtVerify(jwt, resolver, {
         typ,
@@ -204,7 +259,7 @@ export function iniciar(config, armazenamento) {
         a.produto === produto &&
         a.ambiente === ambiente &&
         a.perfil === "aplicativo" &&
-        a.scope === "openid direitos" &&
+        a.scope === escopo &&
         [a, b].every(
           (x) =>
             Number.isSafeInteger(x.iat) &&
@@ -218,6 +273,12 @@ export function iniciar(config, armazenamento) {
         a.sid === b.sid &&
         v === versao,
     );
+    if (
+      habilitada &&
+      typeof t.convite === "string" &&
+      formatoConvite.test(t.convite)
+    )
+      convite = t.convite;
     token = dados.access_token;
     perfil = Object.freeze({
       sujeito: b.sub,
@@ -252,10 +313,12 @@ export function iniciar(config, armazenamento) {
       }
     }
     exigir(v === versao && atual());
+    if (habilitada) restauro = consultarIndicacoes().catch(() => {});
     avisar();
     return atual();
   }
   async function sair({ revogar = false } = {}) {
+    convite = undefined;
     const anterior = token;
     if (revogar && anterior) {
       try {
@@ -301,6 +364,7 @@ export function iniciar(config, armazenamento) {
     ativo();
     if (Date.now() >= fim) exigir((await conferir()) > Date.now());
     ativo();
+    notificarPrimeiroUso();
     return valor;
   }
   let ultimo, identidade;
@@ -343,6 +407,42 @@ export function iniciar(config, armazenamento) {
       ouvintes.add(fn);
       fn(atual());
       return () => ouvintes.delete(fn);
+    },
+    temConvite: () => !!convite,
+    recusarConvite() {
+      convite = undefined;
+    },
+    consultarIndicacoes,
+    async criarConvite(o) {
+      verificarIndicacao();
+      const r = await sdk.criarConvite(o);
+      if (r.tipo === "sucesso")
+        exigir(r.dados.url === url.origin + "/#i=" + r.dados.codigo);
+      return r;
+    },
+    async aceitarIndicacao({ politica, consentimento }, o) {
+      verificarIndicacao();
+      exigir(consentimento === true && convite);
+      const ordem = ++sequencia;
+      return acompanhar(
+        await sdk.aceitarIndicacao(
+          { politica, consentimento, codigo: convite },
+          o,
+        ),
+        ordem,
+      );
+    },
+    async retirarIndicacao(o) {
+      verificarIndicacao();
+      participante = false;
+      restauro = undefined;
+      const ordem = ++sequencia;
+      return acompanhar(await sdk.retirarIndicacao(o), ordem);
+    },
+    notificarPrimeiroUso,
+    declararPrimeiroUso(o) {
+      verificarIndicacao();
+      return sdk.declararPrimeiroUso(o);
     },
     planos: (o) => sdk.listarPlanos(o),
     direitos: (o) => sdk.consultarDireitos(o),

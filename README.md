@@ -1,6 +1,6 @@
 # GuinalzID · ServiceProvider
 
-Biblioteca ESM experimental para apps geridos. Integra entrada da Conta à consulta v1 de Assinaturas. Node 24 para construir. Usar `npm ci --ignore-scripts` e `npm run build -- CAMINHO_DO_DIST_SDK` com o SDK 0.1.0-dev.1 de [Assinaturas](https://github.com/GuinalzID/assinaturas/tree/dev). O [arquivo de hashes](config/sdk.json) fixa os dois módulos consumidos. Executar `npm test` após a compilação.
+Biblioteca ESM experimental para apps geridos. Integra entrada da Conta à consulta v1 de Assinaturas. Node 24 para construir. Usar `npm ci --ignore-scripts` e `npm run build -- CAMINHO_DO_DIST_SDK` com o SDK 0.1.0-dev.2 de [Assinaturas](https://github.com/GuinalzID/assinaturas/tree/dev). O [arquivo de hashes](config/sdk.json) fixa os dois módulos consumidos. Executar `npm test` após a compilação.
 
 ```js
 const { iniciar } = await import("./dist/guinalzid.mjs")
@@ -73,3 +73,13 @@ flowchart LR
  C -->|Saída ou retirada| E
  E --> D
 ```
+
+## Convite e primeiro uso
+
+A partir da prévia 0.1.0-dev.2, o cadastro aceita `indicacoes: true` por cliente. A opção é desativada por padrão. Configurar [a política de Assinaturas](https://github.com/GuinalzID/assinaturas/blob/dev/docs/operacao/indicacao.md) e o mesmo cliente na Conta. A URL gerada usa a raiz da origem do produto e o fragmento `#i=` seguido do código. Carregar a integração antes de scripts de análise. A captura remove o fragmento e a transação PKCE preserva o convite na própria aba durante o login.
+
+- O indicador chama `await sp.criarConvite({ chave: crypto.randomUUID() })` e compartilha a URL de sucesso com a informação do incentivo.
+- Se `sp.temConvite()`, consultar `await sp.consultarIndicacoes()` e exibir os termos da política vigente. Oferecer recusa com `sp.recusarConvite()` e preservar o uso gratuito. Nunca pré-selecionar a participação.
+- Após escolha afirmativa, chamar `await sp.aceitarIndicacao({ politica, consentimento: true }, { chave })`. Gerar uma chave UUID por intenção e conservá-la para recuperação. A renovação de política aceita somente o mesmo indicador.
+- `sp.executar` notifica automaticamente após sucesso com participação ativa. Para uma função local gratuita, chamar `sp.notificarPrimeiroUso()` sem aguardar, depois de concluir a ação e antes de exibir seu resultado. Não passar argumentos. O SDK evita reenvios na mesma sessão. O servidor mantém a unicidade entre dispositivos e ciclos.
+- Consultar o estado para recuperar falhas. A chamada explícita `await sp.declararPrimeiroUso({ chave })` permite acompanhar a resposta. `await sp.retirarIndicacao({ chave })` invalida somente a participação. A operação é definitiva para o produto. O login e os demais direitos permanecem independentes.

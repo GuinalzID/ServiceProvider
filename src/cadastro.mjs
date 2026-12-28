@@ -43,6 +43,11 @@ export function cadastro(d) {
     exigir(typeof v === "string" && id.test(v), k);
   exigir(typeof nome === "string" && nome.trim() && nome.length <= 80, "nome");
   exigir(ambiente === "teste", "ambiente");
+  exigir(
+    d.indicacoes === undefined || typeof d.indicacoes === "boolean",
+    "indicacoes",
+  );
+  const opcao = d.indicacoes ? { indicacoes: true } : {};
   const origem = endereco(retorno, "retorno");
   exigir(endereco(marca, "marca") === origem, "marca");
   exigir(
@@ -105,6 +110,7 @@ export function cadastro(d) {
   exigir(new Set(keys.map((k) => k.kid)).size === keys.length, "kid");
   return {
     publica: {
+      ...opcao,
       cliente,
       produto,
       ambiente,
@@ -119,7 +125,9 @@ export function cadastro(d) {
       modalidades: [...modalidades],
       chaves: { keys },
     },
-    conta: { [cliente]: { nome, produto, retorno, idps: [...idps], dias } },
+    conta: {
+      [cliente]: { ...opcao, nome, produto, retorno, idps: [...idps], dias },
+    },
     preflight: { [produto]: [origem] },
   };
 }
