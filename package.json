@@ -1,6 +1,6 @@
 {
   "name": "guinalzid-serviceprovider",
-  "version": "0.1.0-dev.3",
+  "version": "0.1.0",
   "description": "Integração ESM do GuinalzID para autenticação, confirmação sensível e consulta de direitos.",
   "private": true,
   "license": "MPL-2.0",
@@ -151,9 +151,18 @@
     "release": {
       "assembly": true,
       "assets": [
-        { "name": "guinalzid.mjs", "source": "dist/publico/guinalzid.mjs" },
-        { "name": "LICENSE", "source": "LICENSE" },
-        { "name": "sdk.json", "source": "config/sdk.json" }
+        {
+          "name": "guinalzid.mjs",
+          "source": "dist/publico/guinalzid.mjs"
+        },
+        {
+          "name": "LICENSE",
+          "source": "LICENSE"
+        },
+        {
+          "name": "sdk.json",
+          "source": "config/sdk.json"
+        }
       ]
     },
     "schema": 1,
