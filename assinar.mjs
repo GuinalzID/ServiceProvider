@@ -1,11 +1,10 @@
 // GuinalzID · FT-002 · ferramenta de construção separada do pacote de navegador
 import { CompactSign, base64url } from "jose";
-import { cadastro } from "./src/cadastro.mjs";
+import { cadastro, semPrazoLocal } from "./src/cadastro.mjs";
 
-export async function publicacao(
-  entrada,
-  { base, revisao, inicio, fim, privada },
-) {
+export async function publicacao(entrada, opcoes) {
+  semPrazoLocal(opcoes);
+  const { base, revisao, inicio, fim, privada } = opcoes;
   const { publica } = cadastro(entrada);
   const { produto, cliente, ambiente } = publica;
   if (!(

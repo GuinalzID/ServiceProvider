@@ -1,6 +1,7 @@
 // GuinalzID · FT-002 · configuração pública assinada, independente do catálogo comercial
 import { compactVerify, base64url } from "jose";
 import { lerCorpo } from "@jcempro/assinaturas/validacao";
+import { semPrazoLocal } from "./cadastro.mjs";
 
 function exigir(ok) {
   if (!ok) throw Error("Configuração pública não confirmada.");
@@ -13,12 +14,16 @@ export async function resumo(bytes) {
 
 /** A raiz ES256 e o piso de revisão vêm do canal de instalação do consumidor. */
 export function leitorConfiguracao(
-  { base, produto, cliente, raiz, minima },
+  opcoes,
   transporte = fetch,
   relogio = Date.now,
 ) {
+  semPrazoLocal(opcoes);
+  const { base, produto, cliente, raiz, minima, ambiente = "teste" } = opcoes;
   exigir(
-    new URL(base).origin === base &&
+    (ambiente === "teste" ||
+      (ambiente === "producao" && base === "https://id.guinalz.com")) &&
+      new URL(base).origin === base &&
       base.startsWith("https://") &&
       [produto, cliente].every(
         (x) => typeof x === "string" && /^[a-z][a-z0-9-]{0,63}$/.test(x),
@@ -28,7 +33,8 @@ export function leitorConfiguracao(
       raiz?.type === "public" &&
       raiz.algorithm.namedCurve === "P-256",
   );
-  const url = base + "/guinalzid/teste/" + produto + "/" + cliente + "/";
+  const url =
+    base + "/guinalzid/" + ambiente + "/" + produto + "/" + cliente + "/";
   let ultima, carregando;
   async function obter(caminho) {
     const r = await transporte(url + caminho, {
@@ -52,7 +58,7 @@ export function leitorConfiguracao(
     );
     exigir(
       m.base === base &&
-        m.ambiente === "teste" &&
+        m.ambiente === ambiente &&
         m.produto === produto &&
         m.cliente === cliente &&
         Number.isSafeInteger(m.revisao) &&
@@ -79,7 +85,7 @@ export function leitorConfiguracao(
     exigir(
       cfg.produto === produto &&
         cfg.cliente === cliente &&
-        cfg.ambiente === "teste" &&
+        cfg.ambiente === ambiente &&
         relogio() < m.fim,
     );
     ultima = { ...m, cfg };
@@ -95,6 +101,8 @@ export function leitorConfiguracao(
       contingencia = true;
     }
     exigir(ultima && ultima.inicio <= relogio() && relogio() < ultima.fim);
+    // Um prazo legado assinado não pode causar retorno silencioso à revisão anterior.
+    semPrazoLocal(ultima.cfg);
     return {
       config: structuredClone(ultima.cfg),
       revisao: ultima.revisao,

@@ -1,4 +1,23 @@
 /* GuinalzID/ServiceProvider · FT-002 · RCF IND1–4 · somente homologação */
+import { simbolo } from "./marca.mjs";
+
+/** FT-004 · Ícone local, sem solicitações à origem privada ou HTML dinâmico. */
+function iconeGuinalz() {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", simbolo.viewBox);
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("width", "32");
+  svg.setAttribute("height", "32");
+  svg.style.cssText = "vertical-align:middle;margin-right:.5rem;background:white;border-radius:6px;padding:3px";
+  for (const [cor, curva] of simbolo.partes) {
+    const parte = document.createElementNS(ns, "path");
+    parte.setAttribute("fill", cor);
+    parte.setAttribute("d", curva);
+    svg.append(parte);
+  }
+  return svg;
+}
 
 /** Entrada isolada, servida pelo operador de homologação na origem do aplicativo. */
 export async function montarIndicacoes(produto, alvo, adotar) {
@@ -29,6 +48,7 @@ export async function montarIndicacoes(produto, alvo, adotar) {
     acoes = document.createElement("div"),
     msg = document.createElement("p");
   titulo.textContent = "Convites · homologação";
+  titulo.prepend(iconeGuinalz());
   msg.setAttribute("role", "status");
   acoes.style.cssText =
     "display:flex;flex-wrap:wrap;align-items:center;gap:.6rem";

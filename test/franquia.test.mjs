@@ -16,6 +16,7 @@ function ensaio(rede) {
     () => perfil,
     alterar,
     rede,
+    "https://produto.example/",
     () => tempo,
   );
   return {
@@ -70,7 +71,7 @@ test("desafio de 30 minutos e bônus de 240 h só com prova íntegra e única", 
     consumoUnico: true,
     autor: "a",
     midia: "post",
-    links: ["https://livra.me/"],
+    links: ["https://produto.example/"],
   };
   rede.consultar = async () => post;
   post.texto = (await f.emitir()).texto;
@@ -82,6 +83,9 @@ test("desafio de 30 minutos e bônus de 240 h só com prova íntegra e única", 
   post.publico = false;
   await assert.rejects(f.comprovar(link));
   post.publico = true;
+  post.links = ["https://outro.example/"];
+  await assert.rejects(f.comprovar(link));
+  post.links = ["https://produto.example/"];
   assert.equal((await f.comprovar(link)).ate, f.agora() + 240 * hora);
   await assert.rejects(f.comprovar(link));
   f.avancar(240 * hora);

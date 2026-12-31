@@ -1,8 +1,9 @@
 {
   "name": "guinalzid-serviceprovider",
   "version": "0.1.0-dev.3",
+  "description": "Integração ESM do GuinalzID para autenticação, confirmação sensível e consulta de direitos.",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MPL-2.0",
   "repository": {
     "url": "git+https://github.com/GuinalzID/ServiceProvider.git",
     "type": "git"
@@ -133,6 +134,8 @@
     "agent:editorial": "node .ia.rules/core/runtime/scripts/editorial-authoring.js",
     "agent:spoken": "node .ia.rules/core/runtime/scripts/spoken-normalization.js",
     "build": "node build.mjs",
+    "build:publico": "node build.mjs --publico",
+    "test:publico": "node --test test/publico.test.mjs test/franquia.test.mjs",
     "check": "npm run agent:verify",
     "clean": "npm run agent:clean",
     "dev-live": "npm run shared:dev-live --",
@@ -145,6 +148,14 @@
     "test": "node --test"
   },
   "agentsGovernance": {
+    "release": {
+      "assembly": true,
+      "assets": [
+        { "name": "guinalzid.mjs", "source": "dist/publico/guinalzid.mjs" },
+        { "name": "LICENSE", "source": "LICENSE" },
+        { "name": "sdk.json", "source": "config/sdk.json" }
+      ]
+    },
     "schema": 1,
     "managedScriptPrefixes": [
       "agent:",
@@ -188,8 +199,9 @@
   "devDependencies": {
     "esbuild": "0.28.2"
   },
-  "exports": "./dist/guinalzid.mjs",
+  "exports": "./dist/publico/guinalzid.mjs",
   "files": [
-    "dist/guinalzid.mjs"
+    "dist/publico/guinalzid.mjs",
+    "config/sdk.json"
   ]
 }

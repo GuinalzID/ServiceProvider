@@ -49,8 +49,7 @@ const porHora = 3,
   porDia = 7,
   bonusHoras = 240;
 const hora = 3600000,
-  dia = 24 * hora,
-  produto = "https://livra.me/";
+  dia = 24 * hora;
 /** Interseção das janelas móveis. A expiração mais tardia determina a próxima vaga. */
 function saldo(c: Cota, t: number, habilitado = false) {
   const ultimos = c.usos.filter((u) => u > t - hora);
@@ -73,10 +72,13 @@ function exigir(condicao: unknown, mensagem: string): asserts condicao {
 export function acesso(
   atual: () => Perfil | null,
   gravar: Transacao<Cota>,
-  rede?: Rede,
+  rede: Rede | undefined,
+  produto: string,
   relogio = Date.now,
   gratuito = true,
 ) {
+  const divulgacao = (codigo: string) =>
+    "Divulgação incentivada · Conheça " + produto + " " + codigo;
   function sessao() {
     const p = atual();
     exigir(p?.uid, "Entre na Conta para calcular.");
@@ -176,14 +178,7 @@ export function acesso(
     return alterar(p, (c, t) => {
       exigir(c.bonus <= t, "Bônus em vigor.");
       c.desafio = { origem: rede.origem, codigo, emissao: t };
-      return {
-        codigo,
-        texto:
-          "Divulgação incentivada · Conheça o Livra.me " +
-          produto +
-          " " +
-          codigo,
-      };
+      return { codigo, texto: divulgacao(codigo) };
     });
   }
   /** Reconfere o desafio depois da consulta e consome dentro da mesma transação. */
@@ -231,11 +226,7 @@ export function acesso(
           post.autor === rede.autor &&
           post.midia === rede.midia &&
           !c.objetos?.includes(link) &&
-          post.texto ===
-            "Divulgação incentivada · Conheça o Livra.me " +
-              produto +
-              " " +
-              desafio.codigo &&
+          post.texto === divulgacao(desafio.codigo) &&
           Array.isArray(post.links) &&
           post.links.includes(produto) &&
           post.texto.split(/\s+/).includes(desafio.codigo),

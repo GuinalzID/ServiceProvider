@@ -1,4 +1,4 @@
-/* GuinalzID/ServiceProvider · RCF.md · FT-002 · licença pendente */
+/* GuinalzID/ServiceProvider · RCF.md · FT-002 · MPL-2.0 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -20,9 +20,7 @@ test("perfis, retorno e isolamento do portal", () => {
   assert.throws(() =>
     iniciar({ ...cfg, retorno: "http://teste.example/" }, {}),
   );
-  assert.throws(() =>
-    iniciar({ ...cfg, produto: "livrame" }, {}).abrirPortal("apoio"),
-  );
+  assert.throws(() => iniciar({ ...cfg, modalidades: ["gratuito"] }, {}).abrirPortal("apoio"));
   assert.equal(
     iniciar(cfg, {}).abrirPortal(),
     "https://portal.example/portal/?produto=demo&modo=assinatura",
@@ -81,12 +79,37 @@ test("um cadastro para três produtos sem segredos no navegador", async () => {
   }
   for (const delta of [
     { dias: 31 },
-    { produto: "livrame" },
-    { franquia: true },
+    { modalidades: ["gratuito", "gratuito"] },
+    { franquia: "true" },
     { marca: "https://outro.example/img" },
     { chaves: { keys: [{ ...entrada.chaves.keys[0], d: "x" }] } },
   ])
     assert.throws(() => cadastro({ ...entrada, ...delta }));
+});
+
+test("mesmas capacidades para ambos os prestadores e um terceiro em teste", () => {
+  const chaves = { keys: [{ ...cfg.chaves.keys[0], kid: "k1" }] };
+  for (const produto of ["livrame", "lucrodebordo", "demo"]) {
+    for (const franquia of [false, true]) {
+      for (const modalidades of [["gratuito"], ["apoio"], ["assinatura"], ["apoio", "assinatura"]]) {
+        const { publica, conta } = cadastro({ ...cfg, chaves, produto, franquia, modalidades });
+        assert.equal(publica.franquia, franquia);
+        assert.deepEqual(publica.modalidades, modalidades);
+        assert.ok(!("franquia" in conta[cfg.cliente] || "modalidades" in conta[cfg.cliente]));
+        const sp = iniciar(publica, null);
+        publica.modalidades.reverse();
+        publica.modalidades.push("apoio", "assinatura");
+        for (const modo of ["assinatura", "apoio"]) {
+          if (modalidades.includes(modo))
+            assert.equal(sp.abrirPortal(modo), cfg.portal + "/portal/?produto=" + produto + "&modo=" + modo);
+          else assert.throws(() => sp.abrirPortal(modo));
+        }
+        assert.throws(() => sp.abrirPortal("gratuito"));
+        assert.throws(() => sp.abrirPortal("apoio&produto=outro"));
+        assert.throws(() => sp.franquia());
+      }
+    }
+  }
 });
 
 import { publicacao } from "../assinar.mjs";

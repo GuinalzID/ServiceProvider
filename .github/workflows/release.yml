@@ -1,0 +1,76 @@
+# GuinalzID/ServiceProvider · MPL-2.0 · RCF.md · FT-002
+name: Release
+on:
+  push:
+    branches: [dev]
+    paths: [release]
+permissions:
+  contents: read
+concurrency:
+  group: serviceprovider-release
+  cancel-in-progress: false
+jobs:
+  entregar:
+    if: github.repository == 'GuinalzID/ServiceProvider' && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Exigir marcador isolado no topo de dev
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test -f release || exit 0
+          git merge-base --is-ancestor origin/main HEAD
+          trigger=$(node .ia.rules/scenarios/release/scripts/release-workflow.js detect "$BEFORE" "$GITHUB_SHA")
+          version=$(jq -er --arg sha "$GITHUB_SHA" 'select(.triggered and .commit == $sha and .file == "release") | .version' <<< "$trigger")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Validar o pacote público do commit
+        if: env.VERSION != ''
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run test:publico
+          npm run agent:verify
+          git ls-files --error-unmatch "dist/releases/v$VERSION/release.json"
+          node .ia.rules/core/runtime/scripts/repo-tools.js agent:release "$VERSION"
+          git diff --exit-code
+      - name: Publicar e conferir somente os anexos do manifesto
+        if: env.VERSION != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          test "$(git ls-remote origin refs/heads/dev | cut -f1)" = "$GITHUB_SHA"
+          dir="dist/releases/v$VERSION"
+          tag="v$VERSION"
+          mapfile -t files < <(jq -r --arg dir "$dir" '.assets[].name | $dir + "/" + .' "$dir/release.json")
+          test "${#files[@]}" -eq 5
+          if ! git show-ref --verify --quiet "refs/tags/$tag"; then
+            gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" --title "$tag" --notes-file "$dir/release-note.txt" --latest
+          fi
+          git fetch origin "refs/tags/$tag"
+          test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$GITHUB_SHA"
+          gh release view "$tag" --json assets,isDraft,isPrerelease,tagName | node -e '
+            const r = JSON.parse(require("fs").readFileSync(0,"utf8"));
+            const m = require("./dist/releases/v"+process.env.VERSION+"/release.json");
+            if (r.isDraft || r.isPrerelease || r.tagName !== "v"+m.version) throw Error("Versão inválida");
+            require("./.ia.rules/core/runtime/scripts/release-trigger-policy").assertProductAssets(m, r.assets);
+          '
+          node .ia.rules/scenarios/release/scripts/release-hooks.js published "$VERSION"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          node .ia.rules/scenarios/release/scripts/release-workflow.js finalize "$VERSION" release
+          git push --atomic origin HEAD:refs/heads/dev HEAD:refs/heads/main
