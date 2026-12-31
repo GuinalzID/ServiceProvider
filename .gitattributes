@@ -1,0 +1,4 @@
+dist/releases/** -text
+LICENSE text eol=lf
+config/sdk.json text eol=lf
+src/** text eol=lf
