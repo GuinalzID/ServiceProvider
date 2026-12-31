@@ -1,0 +1,4 @@
+Release v0.1.2
+
+- f2fffb8 chore: prepara release v0.1.2
+- c09b9c9 fix: atualiza hashes do leitor de direitos com espera limitada e cancelável
