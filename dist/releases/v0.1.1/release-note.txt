@@ -1,0 +1,4 @@
+Release v0.1.1
+
+- bff7646 chore: prepara release v0.1.1
+- 2efd88c fix: separa a entrada de identidade e protege a leitura de perfil nos dois módulos
