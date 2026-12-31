@@ -15,16 +15,25 @@ const compilar = () => {
 
 test("ESM reproduzível preserva os três imports externos, licença e autoria", () => {
   const esm = compilar();
+  const identidade = readFileSync("dist/publico/guinalzid-identidade.mjs", "utf8");
   assert.equal(compilar(), esm);
+  assert.equal(readFileSync("dist/publico/guinalzid-identidade.mjs", "utf8"), identidade);
+  assert.match(identidade, /MPL-2\.0/);
+  assert.match(identidade, /The MIT License[\s\S]+Filip Skokan/);
+  assert.doesNotMatch(identidade, /^import |@jcempro|workers\.dev|homologacao\/|consultarDireitos|criarCliente/m);
   assert.match(esm, /MPL-2\.0/);
   assert.match(esm, /Livra\.me e aviso Lucro de Bordo/);
   assert.doesNotMatch(esm, /Integração local|node_modules\/|vendor\/|sourceMappingURL|workers\.dev|homologacao\//);
   const imports = Array.from(esm.matchAll(/^import .* from "([^"]+)"/gm), m => m[1]);
   assert.deepEqual(new Set(imports), new Set(["jose", "@jcempro/assinaturas", "@jcempro/assinaturas/validacao"]));
-  assert.equal(pkg.exports, "./dist/publico/guinalzid.mjs");
-  assert.deepEqual(pkg.files, ["dist/publico/guinalzid.mjs", "config/sdk.json"]);
+  assert.deepEqual(pkg.exports, {
+    ".": "./dist/publico/guinalzid.mjs",
+    "./identidade": "./dist/publico/guinalzid-identidade.mjs",
+  });
+  assert.deepEqual(pkg.files, ["dist/publico/guinalzid.mjs", "dist/publico/guinalzid-identidade.mjs", "config/sdk.json"]);
   assert.deepEqual(pkg.agentsGovernance.release.assets, [
-    { name: "guinalzid.mjs", source: pkg.exports.slice(2) },
+    { name: "guinalzid.mjs", source: pkg.exports["."].slice(2) },
+    { name: "guinalzid-identidade.mjs", source: pkg.exports["./identidade"].slice(2) },
     { name: "LICENSE", source: "LICENSE" },
     { name: "sdk.json", source: "config/sdk.json" },
   ]);
@@ -54,6 +63,8 @@ async function importarAberto() {
 test("ESM aberto respeita as capacidades dos dois prestadores sem consultar o gestor", async t => {
   const rede = t.mock.method(globalThis, "fetch", () => assert.fail("rede indevida"));
   const { cadastro, iniciar } = await importarAberto();
+  const identidade = await import("../dist/publico/guinalzid-identidade.mjs");
+  assert.deepEqual(Object.keys(identidade), ["iniciar"]);
   const { publicKey } = await generateKeyPair("RS256");
   const chaves = { keys: [{ ...await exportJWK(publicKey), kid: "ensaio" }] };
   const base = "https://id.guinalz.com";
@@ -75,6 +86,16 @@ test("ESM aberto respeita as capacidades dos dois prestadores sem consultar o ge
         assert.equal(publica.franquia, franquia ?? false);
         assert.deepEqual(publica.modalidades, modalidades);
         const sp = iniciar(publica, null);
+        assert.equal(sp.requisitarDireitos, undefined);
+        if (franquia) assert.throws(() => identidade.iniciar(publica, null));
+        else {
+          const sessao = identidade.iniciar(publica, null);
+          for (const metodo of ["executar", "direitos", "franquia", "consultarIndicacoes"])
+            assert.equal(sessao[metodo], undefined);
+          if (modalidades.includes("assinatura")) assert.equal(sessao.abrirPortal(), destino);
+          else assert.throws(() => sessao.abrirPortal());
+          await assert.rejects(sessao.requisitarDireitos({ requisicao: crypto.randomUUID() }));
+        }
         if (modalidades.includes("assinatura")) assert.equal(sp.abrirPortal(), destino);
         else assert.throws(() => sp.abrirPortal());
         for (const modo of ["assinatura", "apoio", "gratuito", "apoio&produto=outro"]) {
@@ -95,6 +116,7 @@ test("ESM aberto respeita as capacidades dos dois prestadores sem consultar o ge
       const entrada = { ...dados, modalidades: ["assinatura"], ...troca };
       assert.throws(() => cadastro(entrada));
       assert.throws(() => iniciar(entrada, null));
+      assert.throws(() => identidade.iniciar(entrada, null));
     }
     const sp = iniciar({ ...dados, modalidades: ["gratuito", "apoio"] }, { setItem() {} });
     const url = new URL(await sp.entrar());

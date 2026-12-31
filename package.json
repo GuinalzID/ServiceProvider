@@ -156,6 +156,10 @@
           "source": "dist/publico/guinalzid.mjs"
         },
         {
+          "name": "guinalzid-identidade.mjs",
+          "source": "dist/publico/guinalzid-identidade.mjs"
+        },
+        {
           "name": "LICENSE",
           "source": "LICENSE"
         },
@@ -208,9 +212,13 @@
   "devDependencies": {
     "esbuild": "0.28.2"
   },
-  "exports": "./dist/publico/guinalzid.mjs",
+  "exports": {
+    ".": "./dist/publico/guinalzid.mjs",
+    "./identidade": "./dist/publico/guinalzid-identidade.mjs"
+  },
   "files": [
     "dist/publico/guinalzid.mjs",
+    "dist/publico/guinalzid-identidade.mjs",
     "config/sdk.json"
   ]
 }

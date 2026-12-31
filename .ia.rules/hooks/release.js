@@ -7,6 +7,7 @@ const pkg = require("../../package.json");
 const { productPlan } = require("../core/runtime/scripts/release-trigger-policy");
 const arquivos = [
   { name: "guinalzid.mjs", source: "dist/publico/guinalzid.mjs" },
+  { name: "guinalzid-identidade.mjs", source: "dist/publico/guinalzid-identidade.mjs" },
   { name: "LICENSE", source: "LICENSE" },
   { name: "sdk.json", source: "config/sdk.json" }
 ];

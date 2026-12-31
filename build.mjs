@@ -47,7 +47,7 @@ if (
 )
   throw Error("Módulo privado");
 if (publico) {
-  const permitidas = new Set(["index.mjs", "aviso.mjs", "cadastro.mjs", "franquia.ts",
+  const permitidas = new Set(["index.mjs", "sessao.mjs", "aviso.mjs", "cadastro.mjs", "franquia.ts",
     "local.mjs", "painel.mjs", "marca.mjs", "publicacao.mjs"].map(nome => "src/" + nome));
   const imports = Object.values(r.metafile.outputs).flatMap(o => o.imports);
   if (Object.keys(r.metafile.inputs).some(p => !permitidas.has(p)) ||
@@ -58,3 +58,31 @@ if (publico) {
 if (r.outputFiles.length !== 1) throw Error("Saída inesperada");
 mkdirSync(pasta, { recursive: true });
 writeFileSync(r.outputFiles[0].path, r.outputFiles[0].contents);
+
+if (publico) {
+  const mit = readFileSync("node_modules/jose/LICENSE.md", "utf8").replaceAll("\r\n", "\n");
+  const identidade = await build({
+    entryPoints: ["src/identidade.mjs"],
+    outfile: pasta + "/guinalzid-identidade.mjs",
+    write: false,
+    bundle: true,
+    format: "esm",
+    platform: "browser",
+    target: "es2022",
+    metafile: true,
+    legalComments: "inline",
+    banner: {
+      js: "/*! https://github.com/GuinalzID/ServiceProvider · MPL-2.0 https://mozilla.org/MPL/2.0/\n" +
+        "jose 6.3.1\n" + mit + "*/",
+    },
+  });
+  const fontes = ["src/identidade.mjs", "src/sessao.mjs", "src/cadastro.mjs"];
+  const [saida] = Object.values(identidade.metafile.outputs);
+  if (identidade.outputFiles.length !== 1 || saida.imports.length ||
+      saida.exports.join() !== "iniciar" ||
+      Object.keys(identidade.metafile.inputs).some(p =>
+        !fontes.includes(p) && !p.startsWith("node_modules/jose/dist/webapi/")))
+    throw Error("Composição de identidade divergente");
+  const [esm] = identidade.outputFiles;
+  writeFileSync(esm.path, esm.contents);
+}

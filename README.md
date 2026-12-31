@@ -9,7 +9,10 @@
 
 [Identidade oficial](https://github.com/GuinalzID/marca#consumo-nos-projetos) · [Revisão adotada](marca.json)
 
-Biblioteca ESM para integrar o login do GuinalzID e a consulta de direitos nos aplicativos. Use o módulo aberto da [release 0.1.0](https://github.com/GuinalzID/ServiceProvider/releases/tag/v0.1.0) ou compile com Node 24 conforme [Distribuição e conferência](#distribuição-e-conferência). Antes de importar, configure as três dependências externas no empacotador.
+Biblioteca ESM para integrar o login do GuinalzID e a consulta de direitos nos aplicativos. Escolha uma entrada da [release 0.1.1](https://github.com/GuinalzID/ServiceProvider/releases/tag/v0.1.1) ou compile com Node 24 conforme [Distribuição e conferência](#distribuição-e-conferência). Use uma única instância por produto e aba, carregada sob demanda.
+
+- `guinalzid-identidade.mjs` exporta somente `iniciar`. Inclui jose 6.3.1 com a licença MIT e funciona diretamente no navegador, sem dependências externas. Use a configuração de produção com JWKS verificado, sem franquia ou indicações. Mantém login, confirmação, perfil, observação, saída, revogação e abertura do portal.
+- `guinalzid.mjs` mantém a API completa, incluindo `direitos` e `executar`. Configure as três dependências externas autorizadas antes de importar. O exemplo abaixo usa esta entrada.
 
 ```js
 const { iniciar } = await import("./dist/publico/guinalzid.mjs")
@@ -32,7 +35,13 @@ Acrescentar ao [exemplo](config/exemplo.json) o campo `chaves` com JWKS confiáv
 
 Com Node 24, executar `npm ci --ignore-scripts`, `npm run build:publico` e `npm run test:publico`. O módulo público em `dist/publico/guinalzid.mjs` requer um empacotador ou mapa de importações. Resolver `jose` na versão 6.3.1, `@jcempro/assinaturas` com `index.js` e `@jcempro/assinaturas/validacao` com `validacao.js` do SDK autorizado de Assinaturas 0.1.0-dev.2. Ao obter o ESM da release, confira o SHA-256 do anexo e coloque-o no caminho usado pelo aplicativo. Atualize o hash fixado pelo consumidor somente após verificar a nova versão. Conferir os hashes SHA-256 de `index.js` e `validacao.js` com [sdk.json](config/sdk.json) antes de usá-los. Para o ensaio privado com as entradas autorizadas, executar `npm run build -- CAMINHO_DO_DIST_SDK` e `npm test`. O módulo local em `dist/guinalzid.mjs` inclui as dependências e deve ficar fora da distribuição.
 
-Cada lançamento funcional aprovado usa o fluxo oficial de release. Ensaiar com `npm run release -- 0.1.0 --dry-run`, substituindo a versão pelo próximo lançamento. O [hook](.ia.rules/hooks/release.js) verifica a seleção, executa os testes públicos e recompila o módulo para comparar os bytes. Os anexos são o módulo público, a licença, os hashes do SDK, as notas e a documentação. O [workflow](.github/workflows/release.yml) exige o marcador isolado na ponta de dev, valida a tag e os anexos antes da convergência das branches. Uma versão de desenvolvimento montada localmente não autoriza publicação, promoção nem implantação.
+Cada lançamento funcional aprovado usa o fluxo oficial de release. Ensaiar com `npm run release -- 0.1.1 --primary main --dry-run`, substituindo a versão pelo próximo lançamento. O [hook](.ia.rules/hooks/release.js) verifica a seleção, executa os testes públicos e recompila os módulos para comparar os bytes. Os anexos são os dois módulos públicos, a licença, os hashes do SDK, as notas e a documentação. O [workflow](.github/workflows/release.yml) exige o marcador isolado na ponta de dev, valida a tag e os anexos antes da convergência das branches. Uma versão de desenvolvimento montada localmente não autoriza publicação, promoção nem implantação.
+
+### Entrada autônoma de identidade
+
+Confira a integridade do anexo `guinalzid-identidade.mjs` no build e preserve o aviso de licença ao empacotar. Use `const { iniciar } = await import("./dist/publico/guinalzid-identidade.mjs")` na abertura da conta. A configuração, o retorno exato, `entrar()`, `concluir(location.href)` e a confirmação sensível seguem o contrato comum.
+
+Se o produto já tem gestor de direitos, mantenha o gatilho, o prazo, a frequência e as validações desse gestor. Somente na chamada existente, use `await sp.requisitarDireitos({ requisicao, sinal })` com o UUID v4 do pedido e um AbortSignal opcional. A entrada autônoma faz um único GET de `/v1/produtos/{produto}/direitos` na origem autenticada, com `X-Contexto: aplicativo` e `X-Request-Id`. O gestor recebe a Response original, confere URL, status, revisão, conteúdo e validade e trata 401 invalidando a sessão. Descarte respostas tardias. A biblioteca não interpreta direitos nessa entrada. Nunca compartilhe tokens entre módulos.
 
 ## Cadastro por produto e instalação
 
@@ -115,7 +124,7 @@ Usar a mesma implementação e aba para iniciar e concluir a transação. Ao rec
 
 ### Perfil autorizado
 
-Use `await sp.consultarPerfil()` ao abrir a área de conta. A resposta pode ser nula, inclusive sem permissão em [Minha conta](https://id.guinalz.com/perfil). Para uma resposta válida, use `nome` e `bio` como texto puro e `foto` como src de imagem raster data URI, se disponível. Os campos ausentes são strings vazias. Cada entrada de `origens` identifica gravatar, google ou microsoft. Não persistir os dados, enviá-los ao servidor ou usá-los para decidir identidade e acesso. Remover da tela ao fechar, trocar de usuário ou sair. Uma leitura nova reflete alterações no vínculo e nas permissões. Preservar o modo livre quando a consulta não estiver disponível.
+Use `await sp.consultarPerfil({ sinal })` ao abrir a área de conta. O sinal de cancelamento é opcional. A biblioteca exige HTTP 200, JSON, Cache-Control com no-store e até 144 KiB de corpo. A resposta pode ser nula, inclusive sem permissão em [Minha conta](https://id.guinalz.com/perfil). Para uma resposta válida, use `nome` e `bio` como texto puro e `foto` como src de imagem raster data URI, se disponível. Os campos ausentes são strings vazias. Cada entrada de `origens` identifica gravatar, google, microsoft, yahoo, facebook ou github. Não persistir os dados, enviá-los ao servidor ou usá-los para decidir identidade e acesso. Remover da tela ao fechar, trocar de usuário ou sair. Uma leitura nova reflete alterações no vínculo e nas permissões. Preservar o modo livre quando a consulta não estiver disponível.
 
 ## Confirmação opcional antes de uma ação sensível
 

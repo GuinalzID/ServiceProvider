@@ -57,7 +57,7 @@ jobs:
           dir="dist/releases/v$VERSION"
           tag="v$VERSION"
           mapfile -t files < <(jq -r --arg dir "$dir" '.assets[].name | $dir + "/" + .' "$dir/release.json")
-          test "${#files[@]}" -eq 5
+          test "${#files[@]}" -eq 6
           if ! git show-ref --verify --quiet "refs/tags/$tag"; then
             gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" --title "$tag" --notes-file "$dir/release-note.txt" --latest
           fi
