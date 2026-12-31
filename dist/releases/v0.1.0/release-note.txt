@@ -1,0 +1,19 @@
+Release v0.1.0
+
+- 6d96502 chore: prepara release v0.1.0
+- f093a54 feat: distribui ESM público com autenticação, confirmação assinada e capacidades por prestador
+- a50b377 docs: define contrato do SDK aberto, capacidades declaradas e confirmação assinada
+- f60a389 ajuste: sincroniza governanca v0.1.29
+- b3ac849 feat(indicacoes): montar painel consentido para homologação dos aplicativos
+- 3ed9f92 feat(indicacoes): preservar convite no login e notificar o primeiro uso sem bloquear a interface
+- 339a2bb docs(rcf): exigir permissão explícita para indicações
+- 34dae92 docs(ft): encerrar norma validada e manter homologação na FT-002
+- c557b03 feat(privacidade): preservar aviso essencial por perfil e revisão do Lucro de Bordo
+- 75a576b feat(sdk): integrar cadastro assinado e franquia local por titular
+- 9c7c589 fix(sessao): invalida outras abas da mesma sessão e notifica expiração
+- 17fa4d7 feat(sdk): integra PKCE, sessão por aba e revalidação online ao cliente comercial
+- 091e393 docs(rcf): delimita contratos, provas e impedimentos de promoção
+- eab3f2d ajuste: sincroniza governanca v0.1.28
+- d45812c chore: identifica o consumidor privado da governança
+- 772f798 chore(ft): separa contrato e execução de ServiceProvider
+- fa943ce first commit
