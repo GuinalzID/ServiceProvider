@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
-import { exportJWK, generateKeyPair } from "jose";
+import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import hooks from "../.ia.rules/hooks/release.js";
 
 import pkg from "../package.json" with { type: "json" };
@@ -132,6 +132,94 @@ test("ESM aberto respeita as capacidades dos dois prestadores sem consultar o ge
     assert.equal(url.searchParams.get("code_challenge_method"), "S256");
   }
   assert.equal(rede.mock.callCount(), 0);
+});
+
+test("identidade seleciona uma única versão de direitos e vincula o GET à sessão", async t => {
+  compilar();
+  const { iniciar } = await import("../dist/publico/guinalzid-identidade.mjs");
+  const { publicKey, privateKey } = await generateKeyPair("RS256");
+  const base = "https://id.guinalz.com";
+  const escopo = "openid direitos";
+  const requisicao = crypto.randomUUID();
+  let token, resposta, pedido, durante;
+  const rede = t.mock.method(globalThis, "fetch", async (url, op) => {
+    if (url === base + "/token") return token;
+    pedido = { url, op };
+    durante?.();
+    return resposta;
+  });
+  for (const [produto, retorno] of Object.entries({
+    livrame: "https://www.livra.me/", lucrodebordo: "https://lucrodebordo.jcem.pro/",
+  })) {
+    let item;
+    const sp = iniciar({
+      ambiente: "producao", produto, cliente: produto, retorno, emissor: base, api: base,
+      portal: base, recursos: {}, modalidades: ["assinatura"],
+      chaves: { keys: [{ ...await exportJWK(publicKey), kid: "local" }] },
+    }, {
+      setItem(_, v) { item = v; }, getItem() { return item; }, removeItem() { item = null; },
+    });
+    const q = new URL(await sp.entrar()).searchParams;
+    assert.equal(q.get("scope"), escopo);
+    const assinar = (typ, claims) => new SignJWT({ iss: base, sid: "sessao", sub: "local", ...claims })
+      .setProtectedHeader({ typ, kid: "local", alg: "RS256" }).setJti(crypto.randomUUID())
+      .setIssuedAt().setExpirationTime("240s").sign(privateKey);
+    const access = await assinar("at+jwt", {
+      aud: base, client_id: produto, produto, perfil: "aplicativo", ambiente: "producao", scope: escopo,
+    });
+    token = Response.json({
+      token_type: "Bearer", scope: escopo, access_token: access,
+      id_token: await assinar("JWT", { aud: produto, nonce: q.get("nonce") }),
+    }, { headers: { "Cache-Control": "no-store" } });
+    await sp.concluir(retorno + "?" + new URLSearchParams({ iss: base, code: "opaco", state: q.get("state") }));
+    const antes = rede.mock.callCount();
+    for (const versao of [0, 3, -1, 1.5, null, false, true, undefined, "1", "2", "2?x", [2], {}])
+      await assert.rejects(sp.requisitarDireitos({ requisicao, versao }));
+    await assert.rejects(sp.requisitarDireitos(Object.assign(Object.create({ versao: 2 }), { requisicao })));
+    for (const extra of [{ requisicao: "inválida" }, { produto: "outro" }, { url: base }, { method: "POST" },
+      { headers: {} }, { contexto: "portal" }, { sinal: AbortSignal.abort() }])
+      await assert.rejects(sp.requisitarDireitos({ requisicao, versao: 2, ...extra }));
+    assert.equal(rede.mock.callCount(), antes);
+    for (const [opcoes, versao, status] of [[{}, 1, 200], [{ versao: 1 }, 1, 200],
+      [{ versao: 2 }, 2, 200], [{ versao: 2 }, 2, 401], [{ versao: 2 }, 2, 503]]) {
+      const url = base + "/v" + versao + "/produtos/" + produto + "/direitos";
+      resposta = Response.json({ versao, produto, requisicao }, { status });
+      Object.defineProperty(resposta, "url", { value: url });
+      const contagem = rede.mock.callCount();
+      const recebida = await sp.requisitarDireitos({ requisicao, ...opcoes });
+      assert.equal(rede.mock.callCount(), contagem + 1);
+      assert.equal(recebida, resposta);
+      assert.equal(recebida.bodyUsed, false);
+      assert.equal(pedido.url, url);
+      const { signal, headers, ...op } = pedido.op;
+      assert.equal(signal.aborted, false);
+      assert.deepEqual(op, { method: "GET", credentials: "omit", cache: "no-store",
+        redirect: "error", referrerPolicy: "no-referrer" });
+      assert.deepEqual(Object.keys(headers).sort(), ["Accept", "Authorization", "X-Contexto", "X-Request-Id"]);
+      assert.equal(headers["X-Contexto"], "aplicativo");
+      assert.equal(headers["X-Request-Id"], requisicao);
+      assert.equal(headers.Accept, "application/json");
+      assert.ok(headers.Authorization === "Bearer " + access);
+    }
+    const opcoes = { requisicao, versao: 2 };
+    const url = base + "/v2/produtos/" + produto + "/direitos";
+    for (const destino of [url.replace("/v2/", "/v1/"), url + "?x", url.replace(produto, "outro")]) {
+      resposta = Object.defineProperty(new Response(null), "url", { value: destino });
+      await assert.rejects(sp.requisitarDireitos(opcoes));
+    }
+    resposta = Object.defineProperty(new Response(null), "url", { value: url });
+    const externo = new AbortController();
+    durante = () => externo.abort();
+    await assert.rejects(sp.requisitarDireitos({ ...opcoes, sinal: externo.signal }));
+    assert.equal(pedido.op.signal.aborted, true);
+    durante = () => { void sp.sair(); };
+    await assert.rejects(sp.requisitarDireitos(opcoes));
+    assert.equal(pedido.op.signal.aborted, true);
+    durante = undefined;
+    const fim = rede.mock.callCount();
+    await assert.rejects(sp.requisitarDireitos(opcoes));
+    assert.equal(rede.mock.callCount(), fim);
+  }
 });
 
 test("hooks recusam versão divergente e substituição pelo pacote de integração", () => {

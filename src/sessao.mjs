@@ -423,11 +423,15 @@ export function iniciarSessao(config, armazenamento, integrar) {
 
   async function requisitarDireitos(opcoes) {
     exigir(opcoes && typeof opcoes === "object" && !Array.isArray(opcoes) &&
-      Reflect.ownKeys(opcoes).every(k => k === "requisicao" || k === "sinal"));
+      Reflect.ownKeys(opcoes).every(k => k === "requisicao" || k === "sinal" || k === "versao"));
+    exigir(!("versao" in opcoes) || Object.hasOwn(opcoes, "versao"));
+    const versaoApi = Object.hasOwn(opcoes, "versao") ? opcoes.versao : 1;
+    exigir(versaoApi === 1 || versaoApi === 2);
     const { requisicao, sinal } = opcoes;
     exigir(typeof requisicao === "string" &&
       /^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i.test(requisicao));
-    const { resposta, signal } = await lerComSessao("/v1/produtos/" + produto + "/direitos", sinal, {
+    const caminho = (versaoApi === 2 ? "/v2/produtos/" : "/v1/produtos/") + produto + "/direitos";
+    const { resposta, signal } = await lerComSessao(caminho, sinal, {
       Accept: "application/json",
       "X-Request-Id": requisicao,
       "X-Contexto": "aplicativo",

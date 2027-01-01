@@ -9,7 +9,7 @@
 
 [Identidade oficial](https://github.com/GuinalzID/marca#consumo-nos-projetos) · [Revisão adotada](marca.json)
 
-Biblioteca ESM para integrar o login do GuinalzID e a consulta de direitos nos aplicativos. Escolha uma entrada da [release 0.1.2](https://github.com/GuinalzID/ServiceProvider/releases/tag/v0.1.2) ou compile com Node 24 conforme [Distribuição e conferência](#distribuição-e-conferência). Use uma única instância por produto e aba, carregada sob demanda.
+Biblioteca ESM para integrar o login do GuinalzID e a consulta de direitos nos aplicativos. Escolha uma entrada da [release 0.2.0](https://github.com/GuinalzID/ServiceProvider/releases/tag/v0.2.0) ou compile com Node 24 conforme [Distribuição e conferência](#distribuição-e-conferência). Use uma única instância por produto e aba, carregada sob demanda.
 
 - `guinalzid-identidade.mjs` exporta somente `iniciar`. Inclui jose 6.3.1 com a licença MIT e funciona diretamente no navegador, sem dependências externas. Use a configuração de produção com JWKS verificado, sem franquia ou indicações. Mantém login, confirmação, perfil, observação, saída, revogação e abertura do portal.
 - `guinalzid.mjs` mantém a API completa, incluindo `direitos` e `executar`. Configure as três dependências externas autorizadas antes de importar. O exemplo abaixo usa esta entrada.
@@ -37,13 +37,23 @@ Com Node 24, executar `npm ci --ignore-scripts`, `npm run build:publico` e `npm 
 
 A versão 0.1.2 preserva os dois módulos ESM da 0.1.1. Para adotar a correção de leitura de direitos na entrada completa, atualize a dependência externa autorizada e confira os dois arquivos com o `sdk.json` da mesma release. Quando a resposta chega pouco antes de `verificadoEm`, o leitor pode aguardar uma única vez, por até 100 ms, com cancelamento. Ele revalida a mesma resposta e preserva `validoAte`. A entrada autônoma mantém a validação de direitos no aplicativo.
 
-Cada lançamento funcional aprovado usa o fluxo oficial de release. Ensaiar com `npm run release -- 0.1.2 --primary main --dry-run`, substituindo a versão pelo próximo lançamento. O [hook](.ia.rules/hooks/release.js) verifica a seleção, executa os testes públicos e recompila os módulos para comparar os bytes. Os anexos são os dois módulos públicos, a licença, os hashes do SDK, as notas e a documentação. O [workflow](.github/workflows/release.yml) exige o marcador isolado na ponta de dev, valida a tag e os anexos antes da convergência das branches. Uma versão de desenvolvimento montada localmente não autoriza publicação, promoção nem implantação.
+Cada lançamento funcional aprovado usa o fluxo oficial de release. Ensaiar com `npm run release -- 0.2.0 --primary main --dry-run`, substituindo a versão pelo próximo lançamento. O [hook](.ia.rules/hooks/release.js) verifica a seleção, executa os testes públicos e recompila os módulos para comparar os bytes. Os anexos são os dois módulos públicos, a licença, os hashes do SDK, as notas e a documentação. O [workflow](.github/workflows/release.yml) exige o marcador isolado na ponta de dev, valida a tag e os anexos antes da convergência das branches. Uma versão de desenvolvimento montada localmente não autoriza publicação, promoção nem implantação.
 
 ### Entrada autônoma de identidade
 
 Confira a integridade do anexo `guinalzid-identidade.mjs` no build e preserve o aviso de licença ao empacotar. Use `const { iniciar } = await import("./dist/publico/guinalzid-identidade.mjs")` na abertura da conta. A configuração, o retorno exato, `entrar()`, `concluir(location.href)` e a confirmação sensível seguem o contrato comum.
 
 Se o produto já tem gestor de direitos, mantenha o gatilho, o prazo, a frequência e as validações desse gestor. Somente na chamada existente, use `await sp.requisitarDireitos({ requisicao, sinal })` com o UUID v4 do pedido e um AbortSignal opcional. A entrada autônoma faz um único GET de `/v1/produtos/{produto}/direitos` na origem autenticada, com `X-Contexto: aplicativo` e `X-Request-Id`. O gestor recebe a Response original, confere URL, status, revisão, conteúdo e validade e trata 401 invalidando a sessão. Descarte respostas tardias. A biblioteca não interpreta direitos nessa entrada. Nunca compartilhe tokens entre módulos.
+
+A partir da 0.2.0, para usar o contrato de direitos por recurso, selecione a versão na própria consulta. Use esta chamada somente quando a API v2 e o leitor do aplicativo estiverem disponíveis.
+
+```js
+const resposta = await sp.requisitarDireitos({ requisicao, sinal, versao: 2 })
+```
+
+Omitir `versao` ou passar o número `1` mantém a v1. O número `2` seleciona `GET /v2/produtos/{produto}/direitos`. Outros valores são recusados. A biblioteca não repete o pedido em outra versão após uma falha.
+
+Na v2, confira HTTP 200, JSON com `Cache-Control: no-store` e limite a leitura a 64 KiB. Valide os campos `versao`, `produto`, `requisicao`, `revisao`, `verificadoEm`, `validoAte` e `recursos`. Confira o estado e os intervalos das origens de cada recurso. O acesso não identifica a periodicidade contratada. Se a verificação estiver até 100 ms no futuro, o leitor pode aguardar uma vez dentro desse limite e do prazo restante, respeitar o cancelamento e revalidar a mesma resposta sem prorrogar a expiração.
 
 ## Cadastro por produto e instalação
 
