@@ -1,0 +1,5 @@
+Release v0.2.0
+
+- 14dc08b chore: prepara release v0.2.0
+- 1a95a42 feat: permite selecionar direitos v2 na entrada de identidade com v1 por padrão
+- abd455c ajuste: sincroniza governanca v0.1.30
